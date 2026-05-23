@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#705E4C"/>
+<title>CalmRead – PixelPiraterij</title>
+<script>if(localStorage.getItem('boeklees-theme')==='dark')document.documentElement.classList.add('dark');</script>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        primary: "var(--primary)",
+        "primary-dark": "var(--primary-dark)",
+        "primary-light": "#f7dec7",
+        surface: "var(--surface)",
+        background: "var(--background)",
+        "surface-container": "var(--surface-container)",
+        "outline-variant": "var(--outline-variant)",
+        outline: "#7f756d",
+        "on-surface": "var(--on-surface)",
+        "on-surface-variant": "var(--on-surface-variant)",
+      },
+      fontFamily: { sans: ["Lexend", "sans-serif"], serif: ["Lora", "serif"] },
+      borderRadius: { "2xl": "16px" }
+    }
+  }
+}
+</script>
+<style>
+  :root {
+    --primary:#705E4C;--primary-dark:#5a4b3d;--surface:#F1EDE3;--background:#FDFBF7;
+    --surface-container:#ece6e0;--outline-variant:#d1c4ba;--on-surface:#1d1b1a;--on-surface-variant:#605e57;
+  }
+  html.dark {
+    --primary:#d1c4ba;--primary-dark:#ece6e0;--surface:#2d2621;--background:#1a1614;
+    --surface-container:#3d352e;--outline-variant:#5a4b3d;--on-surface:#f0e8e0;--on-surface-variant:#a89888;
+  }
+  body { font-family: 'Lexend', sans-serif; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; min-height: 100dvh; }
+
+  /* Dark mode */
+  .dark { background-color: #1a1612 !important; color: #e8e0d8 !important; }
+  .dark .bg-background { background-color: #1a1612 !important; }
+  .dark .bg-surface { background-color: #2a2420 !important; }
+  .dark .bg-surface-container { background-color: #332e29 !important; }
+  .dark .text-primary { color: #dac2ad !important; }
+  .dark .text-on-surface { color: #e8e0d8 !important; }
+  .dark .text-on-surface-variant { color: #a89888 !important; }
+  .dark .border-outline-variant { border-color: #4a3f38 !important; }
+  .dark header { background-color: #1a1612 !important; border-color: #4a3f38 !important; }
+  .dark nav { background-color: #1a1612 !important; border-color: #4a3f38 !important; }
+  .dark #reader-toolbar { background-color: #2a2420 !important; }
+  .dark input, .dark textarea { background-color: #2a2420 !important; color: #e8e0d8 !important; border-color: #4a3f38 !important; }
+
+  /* Sepia mode */
+  .sepia-mode { background-color: #f4ead5 !important; color: #433422 !important; }
+  .sepia-mode .bg-background { background-color: #f4ead5 !important; }
+  .sepia-mode .bg-surface { background-color: #ede3cc !important; }
+
+  /* Reading content */
+  #reading-content { line-height: 1.8; }
+  #reading-content p { margin-bottom: 1.4em; }
+  #reading-content h1 { font-size: 1.8em; font-weight: 700; margin-bottom: 0.5em; }
+  #reading-content h2 { font-size: 1.4em; font-weight: 600; margin-bottom: 0.5em; margin-top: 1.5em; }
+  #reading-content blockquote { border-left: 4px solid #705E4C; padding-left: 1.2em; font-style: italic; margin: 1.5em 0; color: #605e57; }
+
+  /* Progress bar */
+  #progress-fill { transition: width 0.3s ease; }
+
+  /* Toggle small */
+  .toggle { position: relative; display: inline-block; width: 48px; height: 26px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: #d1c4ba; border-radius: 999px; transition: .3s; cursor: pointer; }
+  .toggle-slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: .3s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  input:checked + .toggle-slider { background: #705E4C; }
+  input:checked + .toggle-slider:before { transform: translateX(22px); }
+
+  @keyframes slide-up { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .slide-up { animation: slide-up 0.25s ease-out; }
+
+  #toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: #574636; color: white; padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 500; z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; }
+
+  /* Book cover colors */
+  .cover-1 { background: linear-gradient(135deg, #705E4C, #a08060); }
+  .cover-2 { background: linear-gradient(135deg, #4a6741, #7aaa6a); }
+  .cover-3 { background: linear-gradient(135deg, #3d5a80, #6a9fc0); }
+  .cover-4 { background: linear-gradient(135deg, #7a4040, #c07a60); }
+  .cover-5 { background: linear-gradient(135deg, #5a4a7a, #9a7aba); }
+  .cover-6 { background: linear-gradient(135deg, #3a5a5a, #6aaa9a); }
+
+  /* Onboarding Overlay */
+  #onboarding-overlay { position: fixed; inset: 0; background: var(--background); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease, visibility 0.5s ease; }
+  .onboarding-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; transform: translateY(20px); pointer-events: none; text-align: center; }
+  .onboarding-slide.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-float { animation: float 4s ease-in-out infinite; }
+
+/* ── HIGH-END CRAFT LAYER ─────────────────────────── */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 300;
+  pointer-events: none; touch-action: none; opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+.card-shell {
+  padding: 5px; border-radius: 1.375rem;
+  background: var(--surface-container, #f3edea);
+  border: 1px solid color-mix(in srgb, var(--outline-variant, #d1c4ba) 55%, transparent);
+  box-shadow: 0 1px 2px rgba(61,54,46,0.03), 0 4px 12px rgba(61,54,46,0.06), 0 16px 40px rgba(61,54,46,0.04);
+}
+html.dark .card-shell {
+  box-shadow: 0 1px 2px rgba(0,0,0,0.25), 0 4px 12px rgba(0,0,0,0.18), 0 16px 40px rgba(0,0,0,0.12);
+}
+.card-core {
+  border-radius: calc(1.375rem - 5px);
+  background: var(--surface, #F1EDE3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+  padding: 1.25rem;
+}
+html.dark .card-core { box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase;
+  padding: 3px 10px 3px 8px; border-radius: 999px;
+  background: var(--surface-container, #f3edea); color: var(--on-surface-variant, #605e57);
+  border: 1px solid var(--outline-variant, #d1c4ba); margin-bottom: 10px;
+}
+@keyframes enter-up {
+  from { transform: translateY(18px); opacity: 0; filter: blur(5px); }
+  to   { transform: translateY(0);    opacity: 1; filter: blur(0); }
+}
+.enter-up   { animation: enter-up 0.55s cubic-bezier(0.23,1,0.32,1) both; }
+.enter-up-1 { animation-delay: 55ms; }
+.enter-up-2 { animation-delay: 110ms; }
+.enter-up-3 { animation-delay: 170ms; }
+.enter-up-4 { animation-delay: 240ms; }
+.btn-icon-circle {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: transform 200ms cubic-bezier(0.23,1,0.32,1);
+}
+html.dark .btn-icon-circle { background: rgba(255,255,255,0.1); }
+button:hover .btn-icon-circle { transform: scale(1.1) translate(1px,-1px); }
+#bottom-nav-island {
+  background: var(--surface, #F1EDE3);
+  border: 1px solid var(--outline-variant, #d1c4ba); border-radius: 2rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 4px 16px rgba(61,54,46,0.1), 0 16px 48px rgba(61,54,46,0.08);
+  padding: 6px;
+}
+html.dark #bottom-nav-island {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 4px 16px rgba(0,0,0,0.3), 0 16px 48px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+
+<body id="app-body" class="bg-background text-on-surface">
+<div id="toast"></div>
+
+<!-- HEADER -->
+<header class="bg-background sticky top-0 z-40 w-full px-5 h-14 flex justify-between items-center border-b border-outline-variant/30 max-w-2xl mx-auto">
+  <div class="flex items-center gap-2">
+    <img src="https://lh3.googleusercontent.com/aida/ADBb0uj4_cHrceDRncQmpMxlOSI08bK7STURV7cqgTJyrVxr9WETe-gEOVX3IDit_qBJ1pfiH7v_DodTaVRpeJv86afLME1feVlyapXyBEcO1iH5OYDTts8whlzGQ0mWWYpav6goL-9BVmGvqUBiKmTVmPJvgkuig4ONbAgFvZx742PA-FrJ9BAmb1dqoxemEBygyWsRkx24GDXvtDjdUaMbeFJLaMy7WD0blCFepht-ZISZ17pbt3M5_cUCJ6I"
+      alt="CalmRead logo" class="w-8 h-8 rounded-xl object-cover shadow-sm"/>
+    <span class="font-bold text-primary text-lg">CalmRead</span>
+  </div>
+  <div class="flex items-center gap-1">
+    <button id="pro-badge" onclick="showProModal()" style="display:none;align-items:center;gap:4px;background:var(--primary,#705E4C);color:white;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:none;cursor:pointer">
+      <span class="material-symbols-outlined fill" style="font-size:14px">workspace_premium</span> Pro
+    </button>
+    <button id="upgrade-btn" onclick="showProModal()" style="font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--outline-variant,#d1c4ba);background:transparent;color:var(--primary,#705E4C);cursor:pointer">
+      Upgrade
+    </button>
+    <button onclick="toggleDark()" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-surface transition-colors text-primary" aria-label="Donker thema">
+      <span id="dark-icon" class="material-symbols-outlined">dark_mode</span>
+    </button>
+    <button onclick="showPage('instellingen')" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-surface transition-colors text-primary">
+      <span class="material-symbols-outlined">settings</span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== PAGE: BIBLIOTHEEK ===== -->
+<div id="page-bibliotheek" class="page active">
+  <main class="flex-grow w-full max-w-2xl mx-auto px-5 pt-6 pb-32 flex flex-col gap-6">
+
+    <div class="flex items-center justify-between">
+      <div class="enter-up">
+        <span class="eyebrow"><span class="material-symbols-outlined fill" style="font-size:10px">library_books</span>Bibliotheek</span>
+        <h1 class="text-2xl font-bold text-primary">Bibliotheek</h1>
+        <p class="text-on-surface-variant text-sm mt-1">Jouw boeken en teksten.</p>
+      </div>
+      <button onclick="document.getElementById('add-book-dialog').classList.toggle('hidden')"
+        class="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center hover:bg-primary-dark transition-colors active:scale-95">
+        <span class="material-symbols-outlined text-xl">add</span>
+      </button>
+    </div>
+
+    <!-- Add book dialog -->
+    <div id="add-book-dialog" class="hidden slide-up card-shell w-full"><div class="card-core flex flex-col gap-4">
+      <p class="font-bold text-primary">Boek / tekst toevoegen</p>
+      <input type="text" id="new-book-title" placeholder="Titel"
+        class="w-full bg-white text-on-surface rounded-xl px-4 py-3 border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-sm"/>
+      <input type="text" id="new-book-author" placeholder="Auteur (optioneel)"
+        class="w-full bg-white text-on-surface rounded-xl px-4 py-3 border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-sm"/>
+      <textarea id="new-book-content" placeholder="Plak hier de tekst van het boek of artikel..." rows="5"
+        class="w-full bg-white text-on-surface rounded-xl px-4 py-3 border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/10 outline-none text-sm resize-none"></textarea>
+      <div class="flex gap-3">
+        <button onclick="addBook()"
+          class="flex-1 bg-primary text-white font-bold h-[48px] rounded-xl hover:bg-primary-dark transition-all active:scale-95 text-sm flex items-center justify-between pl-4 pr-2 group">
+          <span>Toevoegen</span>
+          <div class="btn-icon-circle">
+            <span class="material-symbols-outlined fill text-[18px]">library_add</span>
+          </div>
+        </button>
+        <button onclick="document.getElementById('add-book-dialog').classList.add('hidden')"
+          class="flex-1 bg-surface-container text-primary font-bold h-[48px] rounded-xl hover:bg-outline-variant/30 transition-all active:scale-95 border border-outline-variant text-sm">
+          Annuleren
+        </button>
+      </div>
+    </div></div>
+
+    <!-- Continue reading -->
+    <div id="continue-section" class="hidden">
+      <h2 class="text-sm font-bold text-on-surface-variant uppercase tracking-wide mb-3">Verder lezen</h2>
+      <div id="continue-card" class="card-shell enter-up enter-up-1 w-full cursor-pointer active:scale-[0.99]" onclick="openLastBook()"><div class="card-core flex gap-4">
+        <div id="continue-cover" class="w-16 h-20 rounded-xl cover-1 flex items-center justify-center shrink-0 shadow-sm">
+          <span class="material-symbols-outlined text-white text-2xl fill">menu_book</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p id="continue-title" class="font-bold text-on-surface truncate"></p>
+          <p id="continue-author" class="text-xs text-on-surface-variant mt-0.5"></p>
+          <div class="mt-3">
+            <div class="flex justify-between text-xs text-on-surface-variant mb-1">
+              <span>Voortgang</span>
+              <span id="continue-progress">0%</span>
+            </div>
+            <div class="h-1.5 bg-outline-variant/30 rounded-full overflow-hidden">
+              <div id="continue-progress-bar" class="h-full bg-primary rounded-full transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-primary self-center">chevron_right</span>
+      </div></div>
+    </div>
+
+    <!-- Book grid -->
+    <div>
+      <h2 class="text-sm font-bold text-on-surface-variant uppercase tracking-wide mb-3">Alle boeken</h2>
+      <div id="book-grid" class="grid grid-cols-2 gap-4 sm:grid-cols-3"></div>
+
+      <!-- Empty state -->
+      <div id="library-empty" class="flex flex-col items-center justify-center py-16 gap-4">
+        <div class="w-20 h-20 bg-surface rounded-2xl flex items-center justify-center">
+          <span class="material-symbols-outlined text-4xl text-outline-variant fill">menu_book</span>
+        </div>
+        <p class="text-on-surface-variant text-center text-sm">Nog geen boeken.<br/>Voeg tekst toe met de + knop.</p>
+      </div>
+    </div>
+
+    <!-- Ad -->
+    <div class="ad-banner bg-surface border border-outline-variant/40 rounded-2xl p-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary fill">workspace_premium</span>
+        </div>
+        <div>
+          <p class="font-bold text-sm text-primary">CalmRead Pro</p>
+          <p class="text-xs text-on-surface-variant">Onbeperkte bibliotheek. Geen ads.</p>
+        </div>
+      </div>
+      <button class="bg-primary text-white text-xs font-bold px-3 py-2 rounded-xl">Pro €2,99</button>
+    </div>
+  </main>
+</div>
+
+<!-- ===== PAGE: LEZER ===== -->
+<div id="page-lezer" class="page" style="padding-bottom: 120px;">
+  <!-- Reader header -->
+  <div id="reader-header" class="bg-background sticky top-0 z-40 w-full px-5 h-14 flex items-center gap-3 border-b border-outline-variant/30 max-w-2xl mx-auto transition-all">
+    <button onclick="showPage('bibliotheek')" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-surface transition-colors text-primary shrink-0">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    <div class="flex-1 min-w-0">
+      <p id="reader-title" class="font-bold text-primary text-sm truncate"></p>
+      <p id="reader-author" class="text-xs text-on-surface-variant truncate"></p>
+    </div>
+    <button onclick="bookmarkCurrent()" class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-surface transition-colors text-primary shrink-0">
+      <span id="bookmark-icon" class="material-symbols-outlined">bookmark</span>
+    </button>
+  </div>
+
+  <!-- Reading area -->
+  <main class="flex-grow w-full max-w-2xl mx-auto px-6 pt-6">
+    <div id="reading-content" class="text-on-surface"></div>
+  </main>
+
+  <!-- Reading toolbar (fixed bottom) -->
+  <div id="reader-toolbar" class="fixed bottom-0 left-0 w-full bg-surface border-t border-outline-variant/30 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-50 px-5 py-3">
+    <div class="max-w-2xl mx-auto flex items-center gap-4">
+      <!-- Progress -->
+      <span id="progress-pct" class="text-xs font-semibold text-primary w-8 shrink-0">0%</span>
+      <div class="flex-1 relative h-1.5 bg-outline-variant/30 rounded-full cursor-pointer" onclick="seekProgress(event)" id="progress-track">
+        <div id="progress-fill" class="h-full bg-primary rounded-full" style="width:0%"></div>
+        <div id="progress-thumb" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 bg-primary rounded-full shadow-sm" style="left:0%"></div>
+      </div>
+      <!-- Controls -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="changeFontSize(-1)" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant">
+          <span class="material-symbols-outlined text-lg">text_decrease</span>
+        </button>
+        <button onclick="changeFontSize(1)" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant">
+          <span class="material-symbols-outlined text-lg">text_increase</span>
+        </button>
+        <div class="w-px h-5 bg-outline-variant/50 mx-1"></div>
+        <button onclick="cycleTheme()" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant">
+          <span id="theme-icon" class="material-symbols-outlined text-lg">light_mode</span>
+        </button>
+        <button onclick="toggleFont()" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-surface-container transition-colors text-on-surface-variant font-serif text-sm font-bold">
+          Aa
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: INSTELLINGEN ===== -->
+<div id="page-instellingen" class="page">
+  <main class="flex-grow w-full max-w-2xl mx-auto px-5 pt-6 pb-32 flex flex-col gap-5">
+    <div class="enter-up">
+      <span class="eyebrow"><span class="material-symbols-outlined fill" style="font-size:10px">bookmark</span>Instellingen</span>
+      <h1 class="text-2xl font-bold text-primary">Instellingen</h1>
+    </div>
+
+    <div class="card-shell enter-up enter-up-1"><div class="card-core divide-y divide-outline-variant/30">
+      <div class="p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary">format_size</span>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">Standaard lettergrootte</p>
+            <p class="text-xs text-on-surface-variant" id="font-size-label">18px</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="changeFontSize(-1); updateSettingsLabels()" class="w-9 h-9 bg-surface-container rounded-xl flex items-center justify-center text-primary hover:bg-outline-variant/30 transition-colors">
+            <span class="material-symbols-outlined text-lg">remove</span>
+          </button>
+          <button onclick="changeFontSize(1); updateSettingsLabels()" class="w-9 h-9 bg-surface-container rounded-xl flex items-center justify-center text-primary hover:bg-outline-variant/30 transition-colors">
+            <span class="material-symbols-outlined text-lg">add</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary">format_line_spacing</span>
+          <div>
+            <p class="text-sm font-semibold text-on-surface">Regelafstand</p>
+            <p class="text-xs text-on-surface-variant" id="line-height-label">1.8</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="changeLineHeight(-0.2); updateSettingsLabels()" class="w-9 h-9 bg-surface-container rounded-xl flex items-center justify-center text-primary hover:bg-outline-variant/30 transition-colors">
+            <span class="material-symbols-outlined text-lg">remove</span>
+          </button>
+          <button onclick="changeLineHeight(0.2); updateSettingsLabels()" class="w-9 h-9 bg-surface-container rounded-xl flex items-center justify-center text-primary hover:bg-outline-variant/30 transition-colors">
+            <span class="material-symbols-outlined text-lg">add</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary">font_download</span>
+          <p class="text-sm font-semibold text-on-surface">Lettertype</p>
+        </div>
+        <button onclick="toggleFont()" id="font-btn" class="text-xs font-bold px-3 py-2 rounded-xl bg-surface-container text-primary border border-outline-variant hover:bg-outline-variant/30 transition-colors">
+          Lexend
+        </button>
+      </div>
+      <div class="p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary">palette</span>
+          <p class="text-sm font-semibold text-on-surface">Thema</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="setTheme('light')" class="w-9 h-9 rounded-xl bg-[#FDFBF7] border-2 border-primary/30 flex items-center justify-center text-xs hover:border-primary transition-colors" title="Licht">☀️</button>
+          <button onclick="setTheme('sepia')" class="w-9 h-9 rounded-xl bg-[#f4ead5] border-2 border-outline-variant flex items-center justify-center text-xs hover:border-primary transition-colors" title="Sepia">🌅</button>
+          <button onclick="setTheme('dark')" class="w-9 h-9 rounded-xl bg-[#1a1612] border-2 border-outline-variant flex items-center justify-center text-xs hover:border-primary transition-colors" title="Donker">🌙</button>
+        </div>
+      </div>
+    </div></div>
+
+    <!-- Library stats -->
+    <div class="card-shell enter-up enter-up-2"><div class="card-core">
+      <h3 class="font-bold text-primary mb-3 text-sm">Bibliotheek</h3>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-surface-container rounded-xl p-3 text-center">
+          <p id="stat-books" class="text-xl font-bold text-primary">0</p>
+          <p class="text-xs text-on-surface-variant">Boeken</p>
+        </div>
+        <div class="bg-surface-container rounded-xl p-3 text-center">
+          <p id="stat-words" class="text-xl font-bold text-primary">0</p>
+          <p class="text-xs text-on-surface-variant">Woorden gelezen</p>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="card-shell enter-up enter-up-3"><div class="card-core text-center">
+      <div class="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-3">
+        <span class="material-symbols-outlined text-white text-3xl fill">menu_book</span>
+      </div>
+      <p class="font-bold text-primary">CalmRead</p>
+      <p class="text-xs text-on-surface-variant mt-1">v1.0 · Gemaakt door PixelPiraterij</p>
+      <a href="https://pixelpiraterij.nl" target="_blank" class="text-xs text-primary hover:underline mt-2 block">pixelpiraterij.nl</a>
+    </div></div>
+  </main>
+</div>
+
+
+<!-- ===== ONBOARDING ===== -->
+<div id="onboarding-overlay">
+
+  <div class="onboarding-slide active" id="obs-0">
+    <div class="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-8 animate-float">
+      <span class="material-symbols-outlined text-[48px] text-primary fill">menu_book</span>
+    </div>
+    <h2 class="text-3xl font-bold text-primary mb-4">Jouw Bibliotheek</h2>
+    <p class="text-on-surface-variant text-lg max-w-sm">Al je favoriete boeken overzichtelijk op één plek.</p>
+  </div>
+  <div class="onboarding-slide" id="obs-1">
+    <div class="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-8 animate-float" style="animation-delay: 0.5s;">
+      <span class="material-symbols-outlined text-[48px] text-primary fill">chrome_reader_mode</span>
+    </div>
+    <h2 class="text-3xl font-bold text-primary mb-4">Ontspannen Lezen</h2>
+    <p class="text-on-surface-variant text-lg max-w-sm">Pas het lettertype en de achtergrond aan voor comfort.</p>
+  </div>
+  <div class="onboarding-slide" id="obs-2">
+    <div class="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center mb-8 animate-float" style="animation-delay: 1.0s;">
+      <span class="material-symbols-outlined text-[48px] text-primary fill">bookmark</span>
+    </div>
+    <h2 class="text-3xl font-bold text-primary mb-4">Voortgang Bijhouden</h2>
+    <p class="text-on-surface-variant text-lg max-w-sm">Weet precies waar je was gebleven.</p>
+  </div>
+  <div class="absolute bottom-12 left-0 w-full px-8 flex flex-col items-center gap-6">
+    <div class="flex gap-2">
+      <div class="w-2 h-2 rounded-full bg-primary transition-all duration-300" id="ob-dot-0"></div>
+      <div class="w-2 h-2 rounded-full bg-outline-variant transition-all duration-300" id="ob-dot-1"></div>
+      <div class="w-2 h-2 rounded-full bg-outline-variant transition-all duration-300" id="ob-dot-2"></div>
+    </div>
+    <button onclick="nextOnboarding()" id="ob-btn" class="w-full max-w-xs bg-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-primary-dark transition-all active:scale-95">
+      Volgende
+    </button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="fixed bottom-0 left-0 right-0 z-40 flex justify-center px-4 pb-5 pt-2 pointer-events-none" id="main-nav">
+  <div id="bottom-nav-island" class="pointer-events-auto flex items-center gap-1 w-full max-w-xs justify-around backdrop-blur-xl">
+    <button onclick="showPage('bibliotheek')" data-page="bibliotheek"
+      class="nav-btn flex flex-col items-center justify-center gap-1 px-5 py-2.5 rounded-[1.5rem] transition-[background-color,transform] duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-2xl">library_books</span>
+      <span class="text-[11px] font-semibold">Bibliotheek</span>
+    </button>
+    <button onclick="showPage('instellingen')" data-page="instellingen"
+      class="nav-btn flex flex-col items-center justify-center gap-1 px-5 py-2.5 rounded-[1.5rem] transition-[background-color,transform] duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-2xl">settings</span>
+      <span class="text-[11px] font-semibold">Instellingen</span>
+    </button>
+  </div>
+</nav>
+
+<!-- PRO MODAL -->
+<div id="pro-modal" class="fixed inset-0 z-[100] flex items-end pointer-events-none" aria-hidden="true">
+  <div id="pro-backdrop" class="absolute inset-0 bg-black/50 opacity-0 transition-opacity duration-300" onclick="closeProModal()"></div>
+  <div id="pro-sheet" class="relative w-full max-w-lg mx-auto rounded-t-3xl px-6 pt-6 pb-10 translate-y-full transition-transform duration-300 shadow-2xl border-t" style="background:var(--surface,#F1EDE3);border-color:var(--outline-variant,#d1c4ba)">
+    <div class="w-10 h-1 rounded-full mx-auto mb-6" style="background:var(--outline-variant,#d1c4ba)"></div>
+    <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm" style="background:var(--primary,#705E4C)">
+      <span class="material-symbols-outlined text-white text-3xl fill">workspace_premium</span>
+    </div>
+    <h2 class="text-2xl font-bold text-center mb-1" style="color:var(--on-surface,#1d1b1a)">CalmRead Pro</h2>
+    <p class="text-center text-sm mb-6" style="color:var(--on-surface-variant,#605e57)">Eenmalig <strong style="color:var(--on-surface,#1d1b1a)">€2,99</strong> · Geen abonnement</p>
+    <div class="flex flex-col gap-3 mb-7">
+      <div class="flex items-center gap-3"><span class="material-symbols-outlined fill" style="color:var(--primary,#705E4C)">check_circle</span><span class="text-sm" style="color:var(--on-surface,#1d1b1a)">Onbeperkt boeken toevoegen</span></div>
+      <div class="flex items-center gap-3"><span class="material-symbols-outlined fill" style="color:var(--primary,#705E4C)">check_circle</span><span class="text-sm" style="color:var(--on-surface,#1d1b1a)">Leesfout bijhouden</span></div>
+      <div class="flex items-center gap-3"><span class="material-symbols-outlined fill" style="color:var(--primary,#705E4C)">check_circle</span><span class="text-sm" style="color:var(--on-surface,#1d1b1a)">Geen advertenties</span></div>
+      <div class="flex items-center gap-3"><span class="material-symbols-outlined fill" style="color:var(--primary,#705E4C)">check_circle</span><span class="text-sm" style="color:var(--on-surface,#1d1b1a)">Exporteer notities</span></div>
+    </div>
+    <button onclick="unlockPro()" class="w-full text-white font-bold h-[52px] rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition-transform duration-150 mb-3 text-base shadow-sm" style="background:var(--primary,#705E4C)">
+      <span class="material-symbols-outlined fill">workspace_premium</span> Pro Activeren · €2,99
+    </button>
+    <button onclick="closeProModal()" class="w-full text-sm py-3" style="color:var(--on-surface-variant,#605e57)">Niet nu</button>
+  </div>
+</div>
+
+<script>
+
+// ===== PRO =====
+function isPro() { return localStorage.getItem('boeklees-pro') === 'true'; }
+function showProModal() {
+  const m = document.getElementById('pro-modal');
+  m.classList.remove('pointer-events-none'); m.setAttribute('aria-hidden','false');
+  document.getElementById('pro-backdrop').style.opacity = '1';
+  document.getElementById('pro-sheet').style.transform = 'translateY(0)';
+}
+function closeProModal() {
+  document.getElementById('pro-backdrop').style.opacity = '0';
+  document.getElementById('pro-sheet').style.transform = 'translateY(100%)';
+  setTimeout(() => { const m=document.getElementById('pro-modal'); m.classList.add('pointer-events-none'); m.setAttribute('aria-hidden','true'); }, 320);
+}
+function unlockPro() {
+  localStorage.setItem('boeklees-pro','true');
+  closeProModal();
+  setTimeout(() => { refreshProUI(); showToast('Pro geactiveerd! Welkom bij CalmRead Pro.'); }, 350);
+}
+function refreshProUI() {
+  const pro = isPro();
+  document.querySelectorAll('.ad-banner').forEach(el => { el.style.display = pro ? 'none' : ''; });
+  const badge = document.getElementById('pro-badge');
+  const upgradeBtn = document.getElementById('upgrade-btn');
+  if (badge) badge.style.display = pro ? 'flex' : 'none';
+  if (upgradeBtn) upgradeBtn.style.display = pro ? 'none' : '';
+}
+
+// ===== ONBOARDING =====
+let currentSlide = 0;
+const totalSlides = 3;
+const appKey = 'boeklees-app-onboarding';
+
+function nextOnboarding() {
+  document.getElementById(`obs-${currentSlide}`).classList.remove('active');
+  document.getElementById(`ob-dot-${currentSlide}`).classList.remove('bg-primary');
+  document.getElementById(`ob-dot-${currentSlide}`).classList.add('bg-outline-variant');
+  
+  currentSlide++;
+  
+  if (currentSlide < totalSlides) {
+    document.getElementById(`obs-${currentSlide}`).classList.add('active');
+    document.getElementById(`ob-dot-${currentSlide}`).classList.add('bg-primary');
+    document.getElementById(`ob-dot-${currentSlide}`).classList.remove('bg-outline-variant');
+    
+    if (currentSlide === totalSlides - 1) {
+      document.getElementById('ob-btn').innerText = "Aan de slag!";
+    }
+  } else {
+    // Finish onboarding
+    document.getElementById('onboarding-overlay').style.opacity = '0';
+    setTimeout(() => {
+      document.getElementById('onboarding-overlay').style.display = 'none';
+    }, 500);
+    localStorage.setItem(appKey, 'seen');
+  }
+}
+
+function checkOnboarding() {
+  if (localStorage.getItem(appKey) === 'seen') {
+    document.getElementById('onboarding-overlay').style.display = 'none';
+  }
+}
+
+checkOnboarding();
+
+
+// ===== STATE =====
+let readingSettings = JSON.parse(localStorage.getItem('calmread-settings') || '{"fontSize":18,"lineHeight":1.8,"font":"lexend","theme":"light"}');
+let books = JSON.parse(localStorage.getItem('calmread-books') || '[]');
+let currentBookId = null;
+let coverClasses = ['cover-1','cover-2','cover-3','cover-4','cover-5','cover-6'];
+
+// Sample books
+const SAMPLE_BOOKS = [
+  {
+    id: 'sample-1',
+    title: 'De Kunst van het Lezen',
+    author: 'PixelPiraterij',
+    cover: 'cover-1',
+    progress: 0,
+    bookmarked: false,
+    content: `<h1>De Kunst van het Lezen</h1>
+<p>Lezen is een van de meest waardevolle vaardigheden die een mens kan bezitten. Het opent deuren naar andere werelden, culturen en gedachten die anders onbereikbaar zouden zijn.</p>
+<h2>Hoofdstuk 1: De Stilte</h2>
+<p>In onze moderne, hyperverbonden wereld is stilte zelden een toeval; het moet worden gecultiveerd. We worden voortdurend overspoeld door een stroom van informatie, eisen op onze aandacht en het zachte gebrom van angst dat de digitale leeftijd begeleidt.</p>
+<p>De eerste stap is niet noodzakelijkerwijs terugtrekken naar een bergtop, maar eerder leren jezelf te verankeren in het huidige moment, waar dat ook mag zijn. Het gaat om het observeren van het lawaai zonder erin verstrikt te raken.</p>
+<blockquote>Ware stilte is niet de afwezigheid van geluid, maar de afwezigheid van innerlijke turbulentie.</blockquote>
+<p>Overweeg de praktijk van bewust ademen. Het is het meest toegankelijke anker dat we bezitten. Wanneer de geest afdwaalt, kan een eenvoudige terugkeer naar het ritme van de adem — de langzame uitzetting van de borst, de koele lucht die de neusgaten binnenkomt — fungeren als een stroomonderbreker voor angst.</p>
+<h2>Hoofdstuk 2: De Concentratie</h2>
+<p>Concentratie is een spier die getraind moet worden. Net als fysieke kracht, bouwt mentale focus zich op door consistente oefening en geduldige herhaling. Begin met korte sessies van vijftien tot twintig minuten volledig geconcentreerd lezen.</p>
+<p>Leg je telefoon weg. Zet meldingen uit. Creëer een omgeving die bevorderlijk is voor diepe aandacht. Een kopje thee, een comfortabele stoel, goed licht — kleine rituelen die je brein vertellen dat het tijd is om te focussen.</p>
+<p>Naarmate je vordert, zul je merken dat je vermogen om je te concentreren toeneemt. Wat vroeger moeilijk was — een heel hoofdstuk in één keer — wordt vanzelfsprekend en zelfs genieting.</p>
+<h2>Hoofdstuk 3: De Rijkdom</h2>
+<p>Elk boek dat je leest, voegt woorden, ideeën en perspectieven toe aan je innerlijke bibliotheek. Deze rijkdom accumuleert stille maar betekenisvolle veranderingen in hoe je denkt, hoe je schrijft en hoe je de wereld waarneemt.</p>
+<p>Lezers zijn mensen die nooit ophouden te groeien. Ze vinden in de geschreven wereld een oneindige bron van inspiratie, troost en uitdaging. Ze leren van de beste geesten in de geschiedenis, van mensen die met dezelfde vragen worstelden en hun antwoorden voor altijd hebben vastgelegd.</p>
+<p>Begin vandaag. Eén pagina. Eén alinea. Eén zin. Het maakt niet uit waar je begint — het gaat erom dat je begint.</p>`
+  }
+];
+
+// ===== NAV =====
+function showPage(page) {
+  const isLezer = page === 'lezer';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('main-nav').style.display = isLezer ? 'none' : 'block';
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const active = btn.dataset.page === page;
+    btn.classList.toggle('bg-primary', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('text-on-surface-variant', !active);
+  });
+
+  if (page === 'bibliotheek') renderLibrary();
+  if (page === 'instellingen') { updateSettingsLabels(); renderStats(); }
+  window.scrollTo(0, 0);
+}
+
+// ===== LIBRARY =====
+function getBooks() {
+  const stored = JSON.parse(localStorage.getItem('calmread-books') || '[]');
+  // Merge sample books
+  const hasCustom = stored.length > 0;
+  return [...SAMPLE_BOOKS, ...stored];
+}
+
+function saveBooks() {
+  localStorage.setItem('calmread-books', JSON.stringify(books));
+}
+
+function addBook() {
+  const title = document.getElementById('new-book-title').value.trim();
+  const author = document.getElementById('new-book-author').value.trim();
+  const content = document.getElementById('new-book-content').value.trim();
+  if (!title || !content) { showToast('Vul een titel en tekst in'); return; }
+
+  const book = {
+    id: 'book-' + Date.now(),
+    title,
+    author: author || 'Onbekend',
+    cover: coverClasses[books.length % coverClasses.length],
+    progress: 0,
+    bookmarked: false,
+    content: content.split('\n\n').map(p => `<p>${p.replace(/\n/g, '<br/>')}</p>`).join('')
+  };
+
+  books.push(book);
+  saveBooks();
+
+  document.getElementById('new-book-title').value = '';
+  document.getElementById('new-book-author').value = '';
+  document.getElementById('new-book-content').value = '';
+  document.getElementById('add-book-dialog').classList.add('hidden');
+
+  renderLibrary();
+  showToast(`"${title}" toegevoegd`);
+}
+
+function renderLibrary() {
+  const allBooks = getBooks();
+  const grid = document.getElementById('book-grid');
+  const empty = document.getElementById('library-empty');
+
+  if (allBooks.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    document.getElementById('continue-section').classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  // Continue reading — last opened with progress
+  const inProgress = [...allBooks].filter(b => b.progress > 0).sort((a,b) => b.progress - a.progress)[0];
+  const continueSection = document.getElementById('continue-section');
+  if (inProgress) {
+    continueSection.classList.remove('hidden');
+    document.getElementById('continue-title').textContent = inProgress.title;
+    document.getElementById('continue-author').textContent = inProgress.author;
+    document.getElementById('continue-progress').textContent = Math.round(inProgress.progress) + '%';
+    document.getElementById('continue-progress-bar').style.width = inProgress.progress + '%';
+    document.getElementById('continue-cover').className = `w-16 h-20 rounded-xl ${inProgress.cover} flex items-center justify-center shrink-0 shadow-sm`;
+    continueSection.dataset.bookId = inProgress.id;
+  } else {
+    continueSection.classList.add('hidden');
+  }
+
+  grid.innerHTML = allBooks.map(book => `
+    <div onclick="openBook('${book.id}')" class="cursor-pointer group">
+      <div class="w-full aspect-[3/4] ${book.cover} rounded-2xl mb-2 shadow-sm flex items-center justify-center group-hover:shadow-md transition-shadow relative overflow-hidden">
+        <span class="material-symbols-outlined text-white text-3xl fill opacity-60">menu_book</span>
+        ${book.progress > 0 ? `<div class="absolute bottom-0 left-0 right-0 h-1 bg-white/30"><div class="h-full bg-white" style="width:${book.progress}%"></div></div>` : ''}
+        ${book.bookmarked ? '<div class="absolute top-2 right-2"><span class="material-symbols-outlined text-white text-lg fill">bookmark</span></div>' : ''}
+      </div>
+      <p class="font-semibold text-on-surface text-sm truncate">${book.title}</p>
+      <p class="text-xs text-on-surface-variant truncate">${book.author}</p>
+    </div>
+  `).join('');
+}
+
+function openLastBook() {
+  const id = document.getElementById('continue-section').dataset.bookId;
+  if (id) openBook(id);
+}
+
+function openBook(id) {
+  const allBooks = getBooks();
+  const book = allBooks.find(b => b.id === id);
+  if (!book) return;
+  currentBookId = id;
+
+  document.getElementById('reader-title').textContent = book.title;
+  document.getElementById('reader-author').textContent = book.author;
+  document.getElementById('reading-content').innerHTML = book.content;
+  document.getElementById('bookmark-icon').textContent = book.bookmarked ? 'bookmark' : 'bookmark';
+  document.getElementById('bookmark-icon').classList.toggle('fill', !!book.bookmarked);
+
+  applyReadingSettings();
+  updateProgress(book.progress || 0);
+  showPage('lezer');
+
+  // Track scroll progress
+  window.addEventListener('scroll', onReadScroll);
+}
+
+function onReadScroll() {
+  if (currentBookId === null) return;
+  const el = document.getElementById('reading-content');
+  const total = el.offsetHeight - window.innerHeight;
+  const scrolled = window.scrollY;
+  const pct = total > 0 ? Math.min(100, (scrolled / total) * 100) : 0;
+  updateProgress(pct);
+
+  // Save progress
+  const allBooks = getBooks();
+  const book = allBooks.find(b => b.id === currentBookId);
+  if (book) {
+    book.progress = pct;
+    if (book.id.startsWith('book-')) {
+      const idx = books.findIndex(b => b.id === currentBookId);
+      if (idx > -1) { books[idx].progress = pct; saveBooks(); }
+    }
+  }
+}
+
+function updateProgress(pct) {
+  document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-thumb').style.left = pct + '%';
+}
+
+function seekProgress(e) {
+  const track = document.getElementById('progress-track');
+  const rect = track.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+  const el = document.getElementById('reading-content');
+  const total = el.offsetHeight - window.innerHeight;
+  window.scrollTo(0, (pct / 100) * total);
+  updateProgress(pct);
+}
+
+function bookmarkCurrent() {
+  if (!currentBookId) return;
+  const book = getBooks().find(b => b.id === currentBookId);
+  if (!book) return;
+  book.bookmarked = !book.bookmarked;
+  const icon = document.getElementById('bookmark-icon');
+  icon.classList.toggle('fill', book.bookmarked);
+  if (currentBookId.startsWith('book-')) {
+    const idx = books.findIndex(b => b.id === currentBookId);
+    if (idx > -1) { books[idx].bookmarked = book.bookmarked; saveBooks(); }
+  }
+  showToast(book.bookmarked ? 'Bladwijzer toegevoegd' : 'Bladwijzer verwijderd');
+}
+
+// ===== READING SETTINGS =====
+function applyReadingSettings() {
+  const content = document.getElementById('reading-content');
+  content.style.fontSize = readingSettings.fontSize + 'px';
+  content.style.lineHeight = readingSettings.lineHeight;
+  content.style.fontFamily = readingSettings.font === 'serif' ? 'Lora, serif' : 'Lexend, sans-serif';
+  localStorage.setItem('calmread-settings', JSON.stringify(readingSettings));
+}
+
+function changeFontSize(delta) {
+  readingSettings.fontSize = Math.max(12, Math.min(32, readingSettings.fontSize + delta));
+  applyReadingSettings();
+}
+
+function changeLineHeight(delta) {
+  readingSettings.lineHeight = Math.max(1.2, Math.min(2.8, Math.round((readingSettings.lineHeight + delta) * 10) / 10));
+  applyReadingSettings();
+}
+
+function toggleFont() {
+  readingSettings.font = readingSettings.font === 'serif' ? 'lexend' : 'serif';
+  document.getElementById('font-btn') && (document.getElementById('font-btn').textContent = readingSettings.font === 'serif' ? 'Lora' : 'Lexend');
+  applyReadingSettings();
+  showToast('Lettertype: ' + (readingSettings.font === 'serif' ? 'Lora (serif)' : 'Lexend (sans)'));
+}
+
+let themeMode = 'light';
+function cycleTheme() {
+  const modes = ['light', 'sepia', 'dark'];
+  const idx = modes.indexOf(themeMode);
+  setTheme(modes[(idx + 1) % modes.length]);
+}
+
+function setTheme(mode) {
+  themeMode = mode;
+  const body = document.getElementById('app-body');
+  body.classList.remove('dark', 'sepia-mode');
+  if (mode === 'dark') body.classList.add('dark');
+  if (mode === 'sepia') body.classList.add('sepia-mode');
+
+  const icon = document.getElementById('theme-icon');
+  icon.textContent = mode === 'dark' ? 'dark_mode' : mode === 'sepia' ? 'wb_twilight' : 'light_mode';
+  readingSettings.theme = mode;
+  applyReadingSettings();
+  showToast('Thema: ' + (mode === 'dark' ? 'Donker' : mode === 'sepia' ? 'Sepia' : 'Licht'));
+}
+
+function updateSettingsLabels() {
+  const fl = document.getElementById('font-size-label');
+  const ll = document.getElementById('line-height-label');
+  const fb = document.getElementById('font-btn');
+  if (fl) fl.textContent = readingSettings.fontSize + 'px';
+  if (ll) ll.textContent = readingSettings.lineHeight.toFixed(1);
+  if (fb) fb.textContent = readingSettings.font === 'serif' ? 'Lora' : 'Lexend';
+}
+
+function renderStats() {
+  const allBooks = getBooks();
+  document.getElementById('stat-books').textContent = allBooks.length;
+  const wordsRead = allBooks.reduce((sum, b) => {
+    const wordCount = b.content.replace(/<[^>]+>/g, '').split(/\s+/).length;
+    return sum + Math.round(wordCount * (b.progress / 100));
+  }, 0);
+  document.getElementById('stat-words').textContent = wordsRead > 1000 ? (wordsRead / 1000).toFixed(1) + 'k' : wordsRead;
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== DARK MODE (header toggle, los van lezer thema) =====
+function toggleDark() {
+  const dark = document.documentElement.classList.toggle('dark');
+  document.getElementById('dark-icon').textContent = dark ? 'light_mode' : 'dark_mode';
+  readingSettings.theme = dark ? 'dark' : 'light';
+  applyReadingSettings();
+  localStorage.setItem('calmread-settings', JSON.stringify(readingSettings));
+  localStorage.setItem('boeklees-theme', dark ? 'dark' : 'light');
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  showPage('bibliotheek');
+  const theme = readingSettings.theme || 'light';
+  setTheme(theme);
+  if (theme === 'dark') {
+    document.documentElement.classList.add('dark');
+    const icon = document.getElementById('dark-icon');
+    if (icon) icon.textContent = 'light_mode';
+  }
+  refreshProUI();
+});
+</script>
+</body>
+</html>
